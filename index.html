@@ -134,7 +134,7 @@ const head=new THREE.Mesh(
 head.position.y=2.05;
 player.add(head);
 
-// CAMERA SETTINGS
+// CAMERA
 let yaw=0;
 let pitch=.15;
 let moveX=0;
@@ -155,8 +155,6 @@ function updateCamera(){
  );
 }
 
-updateCamera();
-
 // JOYSTICK
 const stick=document.getElementById('stick');
 const knob=document.getElementById('knob');
@@ -164,10 +162,8 @@ let active=false;
 
 function joystick(e){
  const r=stick.getBoundingClientRect();
-
  let dx=e.clientX-(r.left+r.width/2);
  let dy=e.clientY-(r.top+r.height/2);
-
  const max=38;
  const d=Math.hypot(dx,dy);
 
@@ -201,7 +197,7 @@ function stopStick(){
 stick.addEventListener('pointerup',stopStick);
 stick.addEventListener('pointercancel',stopStick);
 
-// CAMERA ROTATION - IMPROVED SENSITIVITY
+// FAST CAMERA ROTATION
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(e.clientX>innerWidth*.35){
   lookTouch={x:e.clientX,y:e.clientY};
@@ -215,10 +211,10 @@ renderer.domElement.addEventListener('pointermove',e=>{
  const dx=e.clientX-lookTouch.x;
  const dy=e.clientY-lookTouch.y;
 
- yaw-=dx*.015;
+ yaw-=dx*.04;
 
  pitch=Math.max(-.55,Math.min(.75,
-  pitch+dy*.008
+  pitch+dy*.015
  ));
 
  lookTouch={x:e.clientX,y:e.clientY};
@@ -227,7 +223,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
 renderer.domElement.addEventListener('pointerup',()=>lookTouch=null);
 renderer.domElement.addEventListener('pointercancel',()=>lookTouch=null);
 
-// KEYBOARD CONTROLS
+// KEYBOARD
 const keys={};
 
 addEventListener('keydown',e=>{
@@ -242,10 +238,7 @@ addEventListener('keyup',e=>{
 function animate(){
  requestAnimationFrame(animate);
 
- // FORWARD AND BACKWARD
  const forward=-moveY+(keys.w?1:0)+(keys.s?-1:0);
-
- // LEFT AND RIGHT
  const side=moveX+(keys.d?1:0)+(keys.a?-1:0);
 
  player.position.x+=(
@@ -266,6 +259,7 @@ function animate(){
  renderer.render(scene,camera);
 }
 
+updateCamera();
 animate();
 
 // RESIZE
