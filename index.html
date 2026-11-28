@@ -3,217 +3,215 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FRONTIER 3D Prototype</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FRONTIER - AURORA</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#111;font-family:Arial}
+body{margin:0;overflow:hidden;background:#87b8d0;font-family:Arial}
 canvas{display:block}
-#title{
- position:absolute;top:15px;left:15px;
- color:white;font-size:22px;font-weight:bold;
- letter-spacing:3px;pointer-events:none
-}
-#hint{
- position:absolute;top:48px;left:15px;
- color:#ddd;font-size:11px;pointer-events:none
-}
-#stick{
- position:absolute;bottom:35px;left:30px;
- width:110px;height:110px;border-radius:50%;
- background:#ffffff22;border:2px solid #ffffff66;
- touch-action:none
-}
-#knob{
- position:absolute;width:42px;height:42px;
- left:32px;top:32px;border-radius:50%;
- background:#ffffffbb
-}
-#look{
- position:absolute;right:0;bottom:0;
- width:55%;height:55%;touch-action:none
-}
+#title{position:absolute;top:18px;left:18px;color:white;font-size:26px;font-weight:bold;letter-spacing:4px;pointer-events:none}
+#hint{position:absolute;top:55px;left:20px;color:#fff;font-size:11px;pointer-events:none}
+#stick{position:absolute;bottom:35px;left:30px;width:115px;height:115px;border:2px solid #ffffff88;border-radius:50%;background:#ffffff22;touch-action:none}
+#knob{position:absolute;left:35px;top:35px;width:42px;height:42px;border-radius:50%;background:#fff;pointer-events:none}
 </style>
 </head>
 <body>
 <div id="title">FRONTIER</div>
-<div id="hint">AURORA WORLD · EXPLORATION PROTOTYPE</div>
+<div id="hint">AURORA WORLD • GREENLAND REGION</div>
 <div id="stick"><div id="knob"></div></div>
-<div id="look"></div>
 
 <script type="module">
-import * as THREE from
-'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9cc9df);
-scene.fog = new THREE.Fog(0x9cc9df,35,150);
+scene.background = new THREE.Color(0x9bc8df);
+scene.fog = new THREE.Fog(0x9bc8df, 45, 190);
 
-const camera = new THREE.PerspectiveCamera(
-65,innerWidth/innerHeight,0.1,500
-);
-
-const renderer = new THREE.WebGLRenderer({
-antialias:true
-});
+const camera = new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.1,400);
+const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-renderer.shadowMap.enabled=true;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xcce7ff,0x45613a,2));
+// LIGHTING
+scene.add(new THREE.HemisphereLight(0xc9e7ff,0x405b36,2));
 
-const sun=new THREE.DirectionalLight(0xfff0d4,2.5);
-sun.position.set(30,50,20);
-sun.castShadow=true;
+const sun = new THREE.DirectionalLight(0xffedcf,2.2);
+sun.position.set(-40,65,35);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024,1024);
 scene.add(sun);
 
-// Ground
-const ground=new THREE.Mesh(
-new THREE.PlaneGeometry(250,250),
-new THREE.MeshStandardMaterial({color:0x416d43})
+// GROUND
+const ground = new THREE.Mesh(
+ new THREE.PlaneGeometry(400,400,40,40),
+ new THREE.MeshStandardMaterial({color:0x456e43,roughness:1})
 );
 ground.rotation.x=-Math.PI/2;
 ground.receiveShadow=true;
 scene.add(ground);
 
-// Random forest
-function tree(x,z,s=1){
+// RANDOM
+function rand(a,b){return a+Math.random()*(b-a)}
+
+// TREES
+const treeGroup = new THREE.Group();
+scene.add(treeGroup);
+
+function makeTree(x,z,s){
+ const g=new THREE.Group();
  const trunk=new THREE.Mesh(
- new THREE.CylinderGeometry(.15*s,.23*s,2*s,7),
- new THREE.MeshStandardMaterial({color:0x60432d})
+  new THREE.CylinderGeometry(.18*s,.28*s,2.4*s,7),
+  new THREE.MeshStandardMaterial({color:0x59402c})
  );
- trunk.position.set(x,s, z);
+ trunk.position.y=1.2*s;
  trunk.castShadow=true;
- scene.add(trunk);
+ g.add(trunk);
 
- const leaves=new THREE.Mesh(
- new THREE.ConeGeometry(1.1*s,3*s,7),
- new THREE.MeshStandardMaterial({color:0x235638})
- );
- leaves.position.set(x,2.5*s,z);
- leaves.castShadow=true;
- scene.add(leaves);
+ for(let i=0;i<3;i++){
+  const leaves=new THREE.Mesh(
+   new THREE.ConeGeometry((1.5-i*.25)*s,3*s,7),
+   new THREE.MeshStandardMaterial({color:[0x174b30,0x205c36,0x286b40][i],roughness:1})
+  );
+  leaves.position.y=(2.5+i*1.05)*s;
+  leaves.castShadow=true;
+  g.add(leaves);
+ }
+ g.position.set(x,0,z);
+ treeGroup.add(g);
 }
 
-for(let i=0;i<180;i++){
- const x=(Math.random()-.5)*180;
- const z=(Math.random()-.5)*180;
- if(Math.abs(x)<7 && Math.abs(z)<7)continue;
- tree(x,z,.7+Math.random()*.7);
+for(let i=0;i<190;i++){
+ let x=rand(-100,100),z=rand(-100,100);
+ if(Math.abs(x)<9 && Math.abs(z)<15)continue;
+ makeTree(x,z,rand(.7,1.5));
 }
 
-// Distant hills
-for(let i=0;i<18;i++){
- const hill=new THREE.Mesh(
- new THREE.SphereGeometry(1,12,10),
- new THREE.MeshStandardMaterial({color:0x526f57})
+// ROCKS
+for(let i=0;i<75;i++){
+ const rock=new THREE.Mesh(
+  new THREE.DodecahedronGeometry(rand(.3,1.1),0),
+  new THREE.MeshStandardMaterial({color:0x777b78,roughness:1})
  );
- hill.scale.set(12+Math.random()*15,8+Math.random()*12,12);
- hill.position.set(
- (Math.random()-.5)*180-40,
- 4,
- (Math.random()-.5)*180-60
- );
- scene.add(hill);
+ rock.position.set(rand(-90,90),.4,rand(-90,90));
+ rock.scale.y=.6;
+ rock.castShadow=true;
+ scene.add(rock);
 }
 
-// Player
+// DISTANT MOUNTAINS
+for(let i=0;i<22;i++){
+ const m=new THREE.Mesh(
+  new THREE.ConeGeometry(rand(9,18),rand(18,35),5),
+  new THREE.MeshStandardMaterial({color:0x667d79,roughness:1})
+ );
+ m.position.set(rand(-180,180),rand(8,16),rand(-180,-110));
+ scene.add(m);
+}
+
+// PLAYER
 const player=new THREE.Group();
+scene.add(player);
+
 const body=new THREE.Mesh(
- new THREE.CapsuleGeometry(.45,.9,4,8),
- new THREE.MeshStandardMaterial({color:0xc0c2bd})
+ new THREE.CapsuleGeometry(.48,.9,5,10),
+ new THREE.MeshStandardMaterial({color:0x354c55,roughness:.8})
 );
-body.position.y=1.05;
+body.position.y=1.25;
 body.castShadow=true;
 player.add(body);
 
 const head=new THREE.Mesh(
- new THREE.SphereGeometry(.28,12,10),
- new THREE.MeshStandardMaterial({color:0xc99d7b})
+ new THREE.SphereGeometry(.32,16,16),
+ new THREE.MeshStandardMaterial({color:0xc99d78})
 );
-head.position.y=1.85;
+head.position.y=2.05;
 player.add(head);
-scene.add(player);
 
-player.position.set(0,0,0);
+// CAMERA
+let yaw=0,pitch=.15;
+let moveX=0,moveY=0;
+let lookTouch=null;
 
-let angle=0,moveX=0,moveY=0;
-const keys={};
+function updateCamera(){
+ camera.position.set(
+  player.position.x+Math.sin(yaw)*7,
+  player.position.y+3.5+pitch*4,
+  player.position.z+Math.cos(yaw)*7
+ );
+ camera.lookAt(player.position.x,player.position.y+1.3,player.position.z);
+}
+updateCamera();
 
-window.addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
-window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-
-// Mobile joystick
+// JOYSTICK
 const stick=document.getElementById('stick');
 const knob=document.getElementById('knob');
+let active=false;
 
-stick.addEventListener('pointermove',e=>{
- if(e.buttons===0)return;
+function joystick(e){
  const r=stick.getBoundingClientRect();
- let x=e.clientX-r.left-55;
- let y=e.clientY-r.top-55;
- const d=Math.hypot(x,y);
- if(d>38){x*=38/d;y*=38/d}
- knob.style.transform=`translate(${x}px,${y}px)`;
- moveX=x/38;
- moveY=-y/38;
+ let dx=e.clientX-(r.left+r.width/2);
+ let dy=e.clientY-(r.top+r.height/2);
+ const max=38;
+ const d=Math.hypot(dx,dy);
+ if(d>max){dx=dx/d*max;dy=dy/d*max}
+ knob.style.transform=`translate(${dx}px,${dy}px)`;
+ moveX=dx/max;
+ moveY=dy/max;
+}
+stick.addEventListener('pointerdown',e=>{
+ active=true;stick.setPointerCapture(e.pointerId);joystick(e);
 });
-stick.addEventListener('pointerup',()=>{
- moveX=moveY=0;
- knob.style.transform='';
-});
-stick.addEventListener('pointercancel',()=>{
- moveX=moveY=0;
- knob.style.transform='';
-});
+stick.addEventListener('pointermove',e=>{if(active)joystick(e)});
+function stopStick(){
+ active=false;moveX=0;moveY=0;
+ knob.style.transform='translate(0px,0px)';
+}
+stick.addEventListener('pointerup',stopStick);
+stick.addEventListener('pointercancel',stopStick);
 
-// Camera look
-let lastX=null;
-const look=document.getElementById('look');
-look.addEventListener('pointerdown',e=>lastX=e.clientX);
-look.addEventListener('pointermove',e=>{
- if(lastX===null)return;
- angle-=(e.clientX-lastX)*.006;
- lastX=e.clientX;
+// RIGHT SIDE CAMERA TOUCH
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(e.clientX>innerWidth*.35){
+  lookTouch={x:e.clientX,y:e.clientY};
+ }
 });
-look.addEventListener('pointerup',()=>lastX=null);
-look.addEventListener('pointercancel',()=>lastX=null);
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(!lookTouch)return;
+ yaw-=(e.clientX-lookTouch.x)*.006;
+ pitch=Math.max(-.35,Math.min(.55,pitch+(e.clientY-lookTouch.y)*.003));
+ lookTouch={x:e.clientX,y:e.clientY};
+});
+renderer.domElement.addEventListener('pointerup',()=>lookTouch=null);
+renderer.domElement.addEventListener('pointercancel',()=>lookTouch=null);
 
-const clock=new THREE.Clock();
+// KEYBOARD
+const keys={};
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 
+// GAME LOOP
 function animate(){
  requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.04);
 
- let forward=moveY+(keys.w?1:0)-(keys.s?1:0);
- let side=moveX+(keys.d?1:0)-(keys.a?1:0);
+ const forward=moveY+(keys.w?-1:0)+(keys.s?1:0);
+ const side=moveX+(keys.d?1:0)+(keys.a?-1:0);
 
- const speed=6;
- player.position.x+=(
- Math.sin(angle)*forward+Math.cos(angle)*side
- )*speed*dt;
- player.position.z+=(
- Math.cos(angle)*forward-Math.sin(angle)*side
- )*speed*dt;
+ player.position.x+=(-Math.sin(yaw)*forward+Math.cos(yaw)*side)*.12;
+ player.position.z+=(-Math.cos(yaw)*forward-Math.sin(yaw)*side)*.12;
 
- if(forward!==0||side!==0){
- player.rotation.y=Math.atan2(side,forward)+angle;
+ if(Math.abs(forward)+Math.abs(side)>.05){
+  player.rotation.y=yaw+Math.atan2(side,-forward);
  }
 
- const target=new THREE.Vector3(
- player.position.x-Math.sin(angle)*7,
- 4,
- player.position.z-Math.cos(angle)*7
- );
- camera.position.lerp(target,.09);
- camera.lookAt(player.position.x,1.3,player.position.z);
-
+ updateCamera();
  renderer.render(scene,camera);
 }
 animate();
 
-window.addEventListener('resize',()=>{
+addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
