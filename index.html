@@ -10,12 +10,13 @@
 body{margin:0;overflow:hidden;background:#87b8d0;font-family:Arial}
 canvas{display:block}
 #title{position:absolute;top:18px;left:18px;color:white;font-size:26px;font-weight:bold;letter-spacing:4px;pointer-events:none}
-#hint{position:absolute;top:55px;left:20px;color:#fff;font-size:11px;pointer-events:none}
+#hint{position:absolute;top:55px;left:20px;color:white;font-size:11px;pointer-events:none}
 #stick{position:absolute;bottom:35px;left:30px;width:115px;height:115px;border:2px solid #ffffff88;border-radius:50%;background:#ffffff22;touch-action:none}
-#knob{position:absolute;left:35px;top:35px;width:42px;height:42px;border-radius:50%;background:#fff;pointer-events:none}
+#knob{position:absolute;left:35px;top:35px;width:42px;height:42px;border-radius:50%;background:white;pointer-events:none}
 </style>
 </head>
 <body>
+
 <div id="title">FRONTIER</div>
 <div id="hint">AURORA WORLD • GREENLAND REGION</div>
 <div id="stick"><div id="knob"></div></div>
@@ -25,27 +26,28 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bc8df);
-scene.fog = new THREE.Fog(0x9bc8df, 45, 190);
+scene.fog = new THREE.Fog(0x9bc8df,45,190);
 
 const camera = new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.1,400);
+
 const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
 // LIGHTING
 scene.add(new THREE.HemisphereLight(0xc9e7ff,0x405b36,2));
 
-const sun = new THREE.DirectionalLight(0xffedcf,2.2);
+const sun=new THREE.DirectionalLight(0xffedcf,2.2);
 sun.position.set(-40,65,35);
-sun.castShadow = true;
+sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
 scene.add(sun);
 
 // GROUND
-const ground = new THREE.Mesh(
+const ground=new THREE.Mesh(
  new THREE.PlaneGeometry(400,400,40,40),
  new THREE.MeshStandardMaterial({color:0x456e43,roughness:1})
 );
@@ -53,15 +55,15 @@ ground.rotation.x=-Math.PI/2;
 ground.receiveShadow=true;
 scene.add(ground);
 
-// RANDOM
 function rand(a,b){return a+Math.random()*(b-a)}
 
 // TREES
-const treeGroup = new THREE.Group();
+const treeGroup=new THREE.Group();
 scene.add(treeGroup);
 
 function makeTree(x,z,s){
  const g=new THREE.Group();
+
  const trunk=new THREE.Mesh(
   new THREE.CylinderGeometry(.18*s,.28*s,2.4*s,7),
   new THREE.MeshStandardMaterial({color:0x59402c})
@@ -73,18 +75,23 @@ function makeTree(x,z,s){
  for(let i=0;i<3;i++){
   const leaves=new THREE.Mesh(
    new THREE.ConeGeometry((1.5-i*.25)*s,3*s,7),
-   new THREE.MeshStandardMaterial({color:[0x174b30,0x205c36,0x286b40][i],roughness:1})
+   new THREE.MeshStandardMaterial({
+    color:[0x174b30,0x205c36,0x286b40][i],
+    roughness:1
+   })
   );
   leaves.position.y=(2.5+i*1.05)*s;
   leaves.castShadow=true;
   g.add(leaves);
  }
+
  g.position.set(x,0,z);
  treeGroup.add(g);
 }
 
 for(let i=0;i<190;i++){
- let x=rand(-100,100),z=rand(-100,100);
+ const x=rand(-100,100);
+ const z=rand(-100,100);
  if(Math.abs(x)<9 && Math.abs(z)<15)continue;
  makeTree(x,z,rand(.7,1.5));
 }
@@ -103,12 +110,12 @@ for(let i=0;i<75;i++){
 
 // DISTANT MOUNTAINS
 for(let i=0;i<22;i++){
- const m=new THREE.Mesh(
+ const mountain=new THREE.Mesh(
   new THREE.ConeGeometry(rand(9,18),rand(18,35),5),
   new THREE.MeshStandardMaterial({color:0x667d79,roughness:1})
  );
- m.position.set(rand(-180,180),rand(8,16),rand(-180,-110));
- scene.add(m);
+ mountain.position.set(rand(-180,180),rand(8,16),rand(-180,-110));
+ scene.add(mountain);
 }
 
 // PLAYER
@@ -131,8 +138,10 @@ head.position.y=2.05;
 player.add(head);
 
 // CAMERA
-let yaw=0,pitch=.15;
-let moveX=0,moveY=0;
+let yaw=0;
+let pitch=.15;
+let moveX=0;
+let moveY=0;
 let lookTouch=null;
 
 function updateCamera(){
@@ -141,7 +150,11 @@ function updateCamera(){
   player.position.y+3.5+pitch*4,
   player.position.z+Math.cos(yaw)*7
  );
- camera.lookAt(player.position.x,player.position.y+1.3,player.position.z);
+ camera.lookAt(
+  player.position.x,
+  player.position.y+1.3,
+  player.position.z
+ );
 }
 updateCamera();
 
@@ -156,61 +169,98 @@ function joystick(e){
  let dy=e.clientY-(r.top+r.height/2);
  const max=38;
  const d=Math.hypot(dx,dy);
- if(d>max){dx=dx/d*max;dy=dy/d*max}
+
+ if(d>max){
+  dx=dx/d*max;
+  dy=dy/d*max;
+ }
+
  knob.style.transform=`translate(${dx}px,${dy}px)`;
  moveX=dx/max;
  moveY=dy/max;
 }
+
 stick.addEventListener('pointerdown',e=>{
- active=true;stick.setPointerCapture(e.pointerId);joystick(e);
+ active=true;
+ stick.setPointerCapture(e.pointerId);
+ joystick(e);
 });
-stick.addEventListener('pointermove',e=>{if(active)joystick(e)});
+
+stick.addEventListener('pointermove',e=>{
+ if(active)joystick(e);
+});
+
 function stopStick(){
- active=false;moveX=0;moveY=0;
+ active=false;
+ moveX=0;
+ moveY=0;
  knob.style.transform='translate(0px,0px)';
 }
+
 stick.addEventListener('pointerup',stopStick);
 stick.addEventListener('pointercancel',stopStick);
 
-// RIGHT SIDE CAMERA TOUCH
+// CAMERA TOUCH CONTROL
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(e.clientX>innerWidth*.35){
   lookTouch={x:e.clientX,y:e.clientY};
  }
 });
+
 renderer.domElement.addEventListener('pointermove',e=>{
  if(!lookTouch)return;
+
  yaw-=(e.clientX-lookTouch.x)*.006;
- pitch=Math.max(-.35,Math.min(.55,pitch+(e.clientY-lookTouch.y)*.003));
+ pitch=Math.max(-.35,Math.min(.55,
+  pitch+(e.clientY-lookTouch.y)*.003
+ ));
+
  lookTouch={x:e.clientX,y:e.clientY};
 });
+
 renderer.domElement.addEventListener('pointerup',()=>lookTouch=null);
 renderer.domElement.addEventListener('pointercancel',()=>lookTouch=null);
 
 // KEYBOARD
 const keys={};
-addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+
+addEventListener('keydown',e=>{
+ keys[e.key.toLowerCase()]=true;
+});
+
+addEventListener('keyup',e=>{
+ keys[e.key.toLowerCase()]=false;
+});
 
 // GAME LOOP
 function animate(){
  requestAnimationFrame(animate);
 
- const forward=moveY+(keys.w?-1:0)+(keys.s?1:0);
+ // CORRECTED FORWARD/BACKWARD MOVEMENT
+ const forward=-moveY+(keys.w?1:0)+(keys.s?-1:0);
  const side=moveX+(keys.d?1:0)+(keys.a?-1:0);
 
- player.position.x+=(-Math.sin(yaw)*forward+Math.cos(yaw)*side)*.12;
- player.position.z+=(-Math.cos(yaw)*forward-Math.sin(yaw)*side)*.12;
+ player.position.x+=(
+  -Math.sin(yaw)*forward+
+  Math.cos(yaw)*side
+ )*.12;
+
+ player.position.z+=(
+  -Math.cos(yaw)*forward-
+  Math.sin(yaw)*side
+ )*.12;
 
  if(Math.abs(forward)+Math.abs(side)>.05){
-  player.rotation.y=yaw+Math.atan2(side,-forward);
+  player.rotation.y=yaw+Math.atan2(side,forward);
  }
 
  updateCamera();
  renderer.render(scene,camera);
 }
+
 animate();
 
+// RESIZE
 addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
