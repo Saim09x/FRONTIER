@@ -4,110 +4,109 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>FRONTIER - Ultra Realistic World</title>
+<title>FRONTIER | Ultra Realistic World</title>
 
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;
- overflow:hidden;
- background:#101820;
- font-family:Arial,sans-serif;
- touch-action:none;
+ margin:0;overflow:hidden;background:#111;
+ font-family:Arial,sans-serif;touch-action:none;
 }
 canvas{display:block}
-#title{
- position:absolute;
- top:20px;
- left:20px;
- color:white;
- font-size:25px;
- font-weight:bold;
- letter-spacing:5px;
- text-shadow:0 2px 10px black;
+#brand{
+ position:absolute;top:18px;left:20px;
+ color:white;font-size:25px;font-weight:bold;
+ letter-spacing:5px;text-shadow:0 2px 12px #000;
  pointer-events:none;
 }
-#hint{
- position:absolute;
- top:58px;
- left:22px;
- color:#ddd;
- font-size:11px;
- letter-spacing:2px;
+#subtitle{
+ position:absolute;top:51px;left:22px;
+ color:#ddd;font-size:10px;letter-spacing:2px;
 }
+#status{
+ position:absolute;top:18px;right:15px;
+ color:white;text-align:right;font-size:11px;
+ line-height:1.7;pointer-events:none;
+}
+#settings{
+ position:absolute;top:88px;right:12px;
+ display:flex;gap:5px;
+}
+button{
+ background:#111a;color:white;
+ border:1px solid #ffffff70;
+ border-radius:5px;padding:9px 10px;
+ font-size:10px;
+}
+button.active{background:#d3b47c;color:#111}
 #stick{
- position:absolute;
- bottom:35px;
- left:30px;
- width:125px;
- height:125px;
- border:2px solid #ffffff65;
- border-radius:50%;
- background:#ffffff18;
+ position:absolute;bottom:30px;left:25px;
+ width:125px;height:125px;border-radius:50%;
+ border:2px solid #ffffff65;background:#ffffff17;
  touch-action:none;
 }
 #knob{
- position:absolute;
- width:48px;
- height:48px;
- top:36px;
- left:36px;
- border-radius:50%;
- background:#ffffffb0;
+ position:absolute;left:36px;top:36px;
+ width:48px;height:48px;border-radius:50%;
+ background:#ffffffa8;
 }
 #look{
- position:absolute;
- right:0;
- bottom:0;
- width:60%;
- height:65%;
-}
-#status{
- position:absolute;
- right:18px;
- top:20px;
- color:white;
- font-size:12px;
- text-align:right;
+ position:absolute;right:0;bottom:0;
+ width:60%;height:65%;touch-action:none;
 }
 #loading{
- position:absolute;
- inset:0;
- background:#101820;
- color:white;
- display:flex;
- justify-content:center;
- align-items:center;
- font-size:20px;
- letter-spacing:4px;
- z-index:10;
+ position:absolute;inset:0;background:#111c22;
+ color:white;display:flex;align-items:center;
+ justify-content:center;z-index:10;
+ letter-spacing:5px;font-size:20px;
+}
+#help{
+ position:absolute;bottom:12px;left:50%;
+ transform:translateX(-50%);
+ color:#ffffffaa;font-size:10px;
+ white-space:nowrap;pointer-events:none;
 }
 </style>
 </head>
 
 <body>
 
-<div id="loading">FRONTIER LOADING...</div>
-<div id="title">FRONTIER</div>
-<div id="hint">A WORLD WITHOUT BOUNDARIES</div>
-<div id="status">ULTRA QUALITY<br>WORLD EXPLORER</div>
+<div id="loading">FRONTIER</div>
+<div id="brand">FRONTIER</div>
+<div id="subtitle">BEYOND THE HORIZON</div>
+
+<div id="status">
+ GRAPHICS: <span id="qualityText">ULTRA</span><br>
+ ENVIRONMENT: ACTIVE
+</div>
+
+<div id="settings">
+ <button onclick="setQuality('LOW')">LOW</button>
+ <button onclick="setQuality('HIGH')">HIGH</button>
+ <button class="active" onclick="setQuality('ULTRA')">ULTRA</button>
+</div>
 
 <div id="stick"><div id="knob"></div></div>
 <div id="look"></div>
+<div id="help">WASD / JOYSTICK TO MOVE • DRAG RIGHT TO LOOK</div>
 
 <script type="module">
 
 import * as THREE from
 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
+// ===================================
+// FRONTIER GRAPHICS ENGINE
+// ===================================
+
 const scene = new THREE.Scene();
 
-scene.background = new THREE.Color(0x91b8d0);
+scene.background = new THREE.Color(0x8cb5d0);
 
-scene.fog = new THREE.FogExp2(0x91b8d0,0.0017);
+scene.fog = new THREE.FogExp2(0xa5c0ce,0.00065);
 
 const camera = new THREE.PerspectiveCamera(
-70,innerWidth/innerHeight,0.1,1500
+ 70,innerWidth/innerHeight,0.1,3000
 );
 
 const renderer = new THREE.WebGLRenderer({
@@ -116,264 +115,666 @@ const renderer = new THREE.WebGLRenderer({
 });
 
 renderer.setSize(innerWidth,innerHeight);
-
-// Adaptive rendering for mobile performance
-renderer.setPixelRatio(
- Math.min(devicePixelRatio,1.5)
-);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 
+renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.15;
 
 document.body.appendChild(renderer.domElement);
 
-// LIGHTING
+// ===================================
+// QUALITY SETTINGS
+// ===================================
 
-const ambient=new THREE.HemisphereLight(
- 0xd9edff,0x42513c,2
+window.setQuality=function(level){
+
+ const mobile=innerWidth<800;
+
+ const settings={
+  LOW:{
+   pixel:1,
+   shadows:false,
+   trees:180,
+   rocks:100,
+   resolution:80,
+   shadowSize:512
+  },
+  HIGH:{
+   pixel:mobile?1.25:1.5,
+   shadows:true,
+   trees:450,
+   rocks:250,
+   resolution:130,
+   shadowSize:2048
+  },
+  ULTRA:{
+   pixel:mobile?1.5:2,
+   shadows:true,
+   trees:mobile?650:1000,
+   rocks:mobile?350:600,
+   resolution:180,
+   shadowSize:4096
+  }
+ };
+
+ const s=settings[level];
+
+ renderer.setPixelRatio(Math.min(devicePixelRatio,s.pixel));
+ renderer.shadowMap.enabled=s.shadows;
+
+ sun.shadow.mapSize.set(s.shadowSize,s.shadowSize);
+ sun.shadow.needsUpdate=true;
+
+ document.getElementById("qualityText").textContent=level;
+
+ document.querySelectorAll("#settings button").forEach(b=>{
+  b.classList.toggle("active",b.textContent===level);
+ });
+
+ rebuildEnvironment(s);
+};
+
+// ===================================
+// LIGHTING
+// ===================================
+
+const hemisphere=new THREE.HemisphereLight(
+ 0xc9e6ff,0x3e4932,1.8
 );
-scene.add(ambient);
+
+scene.add(hemisphere);
 
 const sun=new THREE.DirectionalLight(
- 0xffe3b0,3.5
+ 0xffe0b0,3.5
 );
 
 sun.position.set(-150,220,100);
 sun.castShadow=true;
 
-sun.shadow.mapSize.set(2048,2048);
-sun.shadow.camera.left=-150;
-sun.shadow.camera.right=150;
-sun.shadow.camera.top=150;
-sun.shadow.camera.bottom=-150;
+sun.shadow.camera.left=-180;
+sun.shadow.camera.right=180;
+sun.shadow.camera.top=180;
+sun.shadow.camera.bottom=-180;
+sun.shadow.camera.far=500;
 
 scene.add(sun);
 
+// ===================================
 // SKY
+// ===================================
 
-const skyGeometry=new THREE.SphereGeometry(1000,32,20);
+const skyGeo=new THREE.SphereGeometry(1800,48,32);
 
-const skyMaterial=new THREE.MeshBasicMaterial({
- color:0x82b4d4,
- side:THREE.BackSide
+const skyMat=new THREE.ShaderMaterial({
+ side:THREE.BackSide,
+ uniforms:{
+  sunHeight:{value:0.8}
+ },
+ vertexShader:`
+ varying vec3 vPos;
+ void main(){
+  vPos=position;
+  gl_Position=projectionMatrix*modelViewMatrix*
+  vec4(position,1.0);
+ }
+ `,
+ fragmentShader:`
+ varying vec3 vPos;
+ uniform float sunHeight;
+
+ void main(){
+  float h=normalize(vPos).y;
+
+  vec3 horizon=vec3(0.76,0.82,0.83);
+  vec3 upper=vec3(0.08,0.30,0.53);
+
+  float t=smoothstep(-0.1,0.8,h);
+
+  vec3 color=mix(horizon,upper,t);
+
+  float glow=pow(
+   max(0.0,1.0-abs(h-0.1)*5.0),3.0
+  );
+
+  color+=vec3(0.35,0.23,0.12)*glow;
+
+  gl_FragColor=vec4(color,1.0);
+ }
+ `
 });
 
-scene.add(new THREE.Mesh(skyGeometry,skyMaterial));
+const sky=new THREE.Mesh(skyGeo,skyMat);
+scene.add(sky);
 
+// ===================================
 // PROCEDURAL TERRAIN
+// ===================================
 
-function heightAt(x,z){
-
+function noise(x,z){
  return (
- Math.sin(x*.018)*5+
- Math.cos(z*.021)*4+
- Math.sin((x+z)*.012)*7+
- Math.sin(x*.05)*1.2
+  Math.sin(x*.018)*6+
+  Math.cos(z*.022)*5+
+  Math.sin((x+z)*.012)*9+
+  Math.cos((x-z)*.032)*3+
+  Math.sin(x*.075)*1.2
  );
 }
 
-const terrainGeometry=new THREE.PlaneGeometry(
- 1000,1000,180,180
-);
+function terrainHeight(x,z){
 
-terrainGeometry.rotateX(-Math.PI/2);
+ const mountain=noise(x,z);
 
-const positions=terrainGeometry.attributes.position;
+ const hills=
+ Math.sin(x*.008)*10+
+ Math.cos(z*.009)*8;
 
-for(let i=0;i<positions.count;i++){
-
- const x=positions.getX(i);
- const z=positions.getZ(i);
-
- positions.setY(i,heightAt(x,z));
+ return mountain+hills;
 }
 
-terrainGeometry.computeVertexNormals();
+let terrain;
 
-const terrainMaterial=new THREE.MeshStandardMaterial({
- color:0x607b49,
- roughness:1,
- metalness:0
-});
+function createTerrain(resolution){
 
-const terrain=new THREE.Mesh(
- terrainGeometry,terrainMaterial
-);
+ if(terrain)scene.remove(terrain);
 
-terrain.receiveShadow=true;
-scene.add(terrain);
-
-// ROCKS
-
-const rockMaterial=new THREE.MeshStandardMaterial({
- color:0x74766d,
- roughness:1
-});
-
-for(let i=0;i<350;i++){
-
- const x=(Math.random()-.5)*850;
- const z=(Math.random()-.5)*850;
-
- const size=1+Math.random()*5;
-
- const rock=new THREE.Mesh(
-  new THREE.DodecahedronGeometry(size,1),
-  rockMaterial
+ const geo=new THREE.PlaneGeometry(
+ 1200,1200,resolution,resolution
  );
 
- rock.position.set(x,heightAt(x,z)+size*.3,z);
- rock.rotation.set(Math.random(),Math.random(),Math.random());
- rock.scale.y=.6;
- rock.castShadow=true;
- rock.receiveShadow=true;
+ geo.rotateX(-Math.PI/2);
 
- scene.add(rock);
+ const pos=geo.attributes.position;
+ const colors=[];
+
+ for(let i=0;i<pos.count;i++){
+
+  const x=pos.getX(i);
+  const z=pos.getZ(i);
+
+  const h=terrainHeight(x,z);
+
+  pos.setY(i,h);
+
+  let color;
+
+  if(h>24){
+   color=new THREE.Color(0x777a76);
+  }else if(h>14){
+   color=new THREE.Color(0x64705a);
+  }else{
+   color=new THREE.Color(0x547445);
+  }
+
+  const variation=Math.sin(x*.17+z*.13)*.035;
+
+  color.multiplyScalar(1+variation);
+
+  colors.push(color.r,color.g,color.b);
+ }
+
+ geo.setAttribute(
+  'color',new THREE.Float32BufferAttribute(colors,3)
+ );
+
+ geo.computeVertexNormals();
+
+ const mat=new THREE.MeshStandardMaterial({
+  vertexColors:true,
+  roughness:0.95,
+  metalness:0
+ });
+
+ terrain=new THREE.Mesh(geo,mat);
+
+ terrain.receiveShadow=true;
+ scene.add(terrain);
 }
 
-// TREES
+// ===================================
+// PROCEDURAL GROUND TEXTURE
+// ===================================
 
-const trunkGeometry=new THREE.CylinderGeometry(.35,.55,6,7);
+function createGroundTexture(){
 
-const leavesGeometry=new THREE.ConeGeometry(3.5,10,8);
+ const size=2048;
 
-const trunkMaterial=new THREE.MeshStandardMaterial({
- color:0x493322
-});
+ const canvas=document.createElement("canvas");
+ canvas.width=size;
+ canvas.height=size;
 
-const leavesMaterial=new THREE.MeshStandardMaterial({
- color:0x254c2b,
- roughness:1
-});
+ const ctx=canvas.getContext("2d");
 
-const treeGroup=new THREE.Group();
+ ctx.fillStyle="#667e4c";
+ ctx.fillRect(0,0,size,size);
 
-for(let i=0;i<850;i++){
+ for(let i=0;i<50000;i++){
 
- const x=(Math.random()-.5)*850;
- const z=(Math.random()-.5)*850;
+  const x=Math.random()*size;
+  const y=Math.random()*size;
+  const r=Math.random()*2+0.5;
 
- if(Math.abs(x)<25 && Math.abs(z)<25)continue;
+  const v=Math.random()>.5?1:-1;
 
- const y=heightAt(x,z);
+  ctx.fillStyle=v>0?
+  "rgba(175,170,110,0.12)":
+  "rgba(25,45,18,0.13)";
 
- const tree=new THREE.Group();
+  ctx.beginPath();
+  ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.fill();
+ }
 
- const trunk=new THREE.Mesh(
-  trunkGeometry,trunkMaterial
+ const texture=new THREE.CanvasTexture(canvas);
+
+ texture.colorSpace=THREE.SRGBColorSpace;
+ texture.wrapS=THREE.RepeatWrapping;
+ texture.wrapT=THREE.RepeatWrapping;
+ texture.repeat.set(30,30);
+ texture.anisotropy=Math.min(
+  renderer.capabilities.getMaxAnisotropy(),8
  );
 
- trunk.position.y=3;
- trunk.castShadow=true;
+ return texture;
+}
 
- const leaves=new THREE.Mesh(
-  leavesGeometry,leavesMaterial
+// ===================================
+// TREES AND FORESTS
+// ===================================
+
+const trunkMat=new THREE.MeshStandardMaterial({
+ color:0x503522,roughness:1
+});
+
+const leafMat=new THREE.MeshStandardMaterial({
+ color:0x294e29,roughness:1
+});
+
+const trunkGeo=new THREE.CylinderGeometry(.35,.55,6,7);
+const leafGeo=new THREE.ConeGeometry(3.7,10,8);
+
+let forest;
+
+function createForest(count){
+
+ if(forest)scene.remove(forest);
+
+ forest=new THREE.Group();
+
+ const trunks=new THREE.InstancedMesh(
+  trunkGeo,trunkMat,count
  );
 
- leaves.position.y=10;
+ const leaves=new THREE.InstancedMesh(
+  leafGeo,leafMat,count
+ );
+
+ const dummy=new THREE.Object3D();
+
+ let index=0;
+
+ for(let i=0;i<count*1.5 && index<count;i++){
+
+  const x=(Math.random()-.5)*1050;
+  const z=(Math.random()-.5)*1050;
+
+  if(Math.abs(x)<30&&Math.abs(z)<30)continue;
+
+  const y=terrainHeight(x,z);
+
+  const scale=.7+Math.random()*1.4;
+
+  dummy.position.set(x,y+3*scale,z);
+  dummy.scale.setScalar(scale);
+  dummy.rotation.y=Math.random()*Math.PI*2;
+  dummy.updateMatrix();
+
+  trunks.setMatrixAt(index,dummy.matrix);
+
+  dummy.position.y=y+10*scale;
+  dummy.updateMatrix();
+
+  leaves.setMatrixAt(index,dummy.matrix);
+
+  index++;
+ }
+
+ trunks.count=index;
+ leaves.count=index;
+
+ trunks.castShadow=true;
  leaves.castShadow=true;
 
- tree.add(trunk,leaves);
+ forest.add(trunks);
+ forest.add(leaves);
 
- const scale=.6+Math.random()*1.2;
-
- tree.scale.setScalar(scale);
- tree.position.set(x,y,z);
-
- treeGroup.add(tree);
+ scene.add(forest);
 }
 
-scene.add(treeGroup);
+// ===================================
+// ROCKS
+// ===================================
 
-// WATER
+const rockGeo=new THREE.DodecahedronGeometry(1,1);
 
-const waterGeometry=new THREE.PlaneGeometry(
- 450,450,1,1
-);
-
-const waterMaterial=new THREE.MeshPhysicalMaterial({
- color:0x247b91,
- roughness:.13,
- metalness:.25,
- transparent:true,
- opacity:.91,
- clearcoat:1
+const rockMat=new THREE.MeshStandardMaterial({
+ color:0x777b79,
+ roughness:0.94
 });
 
-const water=new THREE.Mesh(
- waterGeometry,waterMaterial
+let rocks;
+
+function createRocks(count){
+
+ if(rocks)scene.remove(rocks);
+
+ rocks=new THREE.InstancedMesh(
+  rockGeo,rockMat,count
+ );
+
+ const dummy=new THREE.Object3D();
+
+ for(let i=0;i<count;i++){
+
+  const x=(Math.random()-.5)*1050;
+  const z=(Math.random()-.5)*1050;
+
+  const size=.8+Math.random()*4;
+
+  dummy.position.set(
+   x,terrainHeight(x,z)+size*.3,z
+  );
+
+  dummy.scale.set(
+   size,size*.65,size
+  );
+
+  dummy.rotation.set(
+   Math.random(),Math.random(),Math.random()
+  );
+
+  dummy.updateMatrix();
+
+  rocks.setMatrixAt(i,dummy.matrix);
+ }
+
+ rocks.castShadow=true;
+ rocks.receiveShadow=true;
+
+ scene.add(rocks);
+}
+
+// ===================================
+// GRASS
+// ===================================
+
+const grassGeo=new THREE.BufferGeometry();
+
+const grassVertices=[
+ 0,0,0, .1,1.5,0, .2,0,0
+];
+
+grassGeo.setAttribute(
+ "position",
+ new THREE.Float32BufferAttribute(grassVertices,3)
 );
 
+grassGeo.computeVertexNormals();
+
+const grassMat=new THREE.MeshStandardMaterial({
+ color:0x668a42,
+ side:THREE.DoubleSide,
+ roughness:1
+});
+
+let grass;
+
+function createGrass(){
+
+ if(grass)scene.remove(grass);
+
+ const count=3500;
+
+ grass=new THREE.InstancedMesh(
+  grassGeo,grassMat,count
+ );
+
+ const dummy=new THREE.Object3D();
+
+ for(let i=0;i<count;i++){
+
+  const x=(Math.random()-.5)*1000;
+  const z=(Math.random()-.5)*1000;
+
+  dummy.position.set(
+   x,terrainHeight(x,z)+.2,z
+  );
+
+  dummy.rotation.y=Math.random()*6.28;
+
+  const scale=.5+Math.random()*1.2;
+
+  dummy.scale.setScalar(scale);
+  dummy.updateMatrix();
+
+  grass.setMatrixAt(i,dummy.matrix);
+ }
+
+ scene.add(grass);
+}
+
+// ===================================
+// REALISTIC WATER SHADER
+// ===================================
+
+const waterGeo=new THREE.PlaneGeometry(
+ 600,600,1,1
+);
+
+const waterMat=new THREE.ShaderMaterial({
+
+ transparent:true,
+
+ uniforms:{
+  time:{value:0},
+  sunDirection:{value:new THREE.Vector3(-1,1,.5).normalize()}
+ },
+
+ vertexShader:`
+ uniform float time;
+ varying vec2 vUv;
+ varying vec3 vWorld;
+
+ void main(){
+
+  vUv=uv;
+
+  vec3 p=position;
+
+  float wave=
+  sin(p.x*.025+time*1.2)*.25+
+  cos(p.y*.035+time)*.18;
+
+  p.z+=wave;
+
+  vec4 world=modelMatrix*vec4(p,1.0);
+
+  vWorld=world.xyz;
+
+  gl_Position=
+  projectionMatrix*viewMatrix*world;
+ }
+ `,
+
+ fragmentShader:`
+ uniform float time;
+ uniform vec3 sunDirection;
+
+ varying vec2 vUv;
+ varying vec3 vWorld;
+
+ void main(){
+
+  float wave=
+  sin(vWorld.x*.04+time)*.5+
+  cos(vWorld.z*.05+time*.8)*.5;
+
+  vec3 deep=vec3(.015,.16,.22);
+  vec3 shallow=vec3(.09,.39,.43);
+
+  vec3 color=mix(deep,shallow,wave*.5+.5);
+
+  float highlight=pow(
+   max(0.0,sin(vWorld.x*.12+time*2.0)*
+   cos(vWorld.z*.1)),12.0
+  );
+
+  color+=vec3(.45,.65,.68)*highlight;
+
+  gl_FragColor=vec4(color,.88);
+ }
+ `
+
+});
+
+const water=new THREE.Mesh(waterGeo,waterMat);
+
 water.rotation.x=-Math.PI/2;
-water.position.set(160,1,140);
+water.position.set(180,1.5,170);
 
 scene.add(water);
 
-// CHARACTER
+// ===================================
+// CLOUDS
+// ===================================
+
+const cloudMat=new THREE.MeshStandardMaterial({
+ color:0xffffff,
+ transparent:true,
+ opacity:.32,
+ roughness:1
+});
+
+const cloudGeo=new THREE.SphereGeometry(1,12,8);
+
+const clouds=new THREE.Group();
+
+for(let i=0;i<65;i++){
+
+ const cloud=new THREE.Group();
+
+ const x=(Math.random()-.5)*1200;
+ const z=(Math.random()-.5)*1200;
+
+ const pieces=4+Math.floor(Math.random()*5);
+
+ for(let j=0;j<pieces;j++){
+
+  const puff=new THREE.Mesh(cloudGeo,cloudMat);
+
+  puff.position.set(
+   j*5,Math.random()*3,Math.random()*3
+  );
+
+  puff.scale.set(
+   8+Math.random()*8,
+   3+Math.random()*3,
+   5+Math.random()*5
+  );
+
+  cloud.add(puff);
+ }
+
+ cloud.position.set(x,95+Math.random()*65,z);
+
+ clouds.add(cloud);
+}
+
+scene.add(clouds);
+
+// ===================================
+// PLAYER CHARACTER
+// ===================================
 
 const player=new THREE.Group();
 
-const bodyMaterial=new THREE.MeshStandardMaterial({
- color:0x303d4c,
+const bodyMat=new THREE.MeshStandardMaterial({
+ color:0x293949,
  roughness:.75
 });
 
-const skinMaterial=new THREE.MeshStandardMaterial({
+const skinMat=new THREE.MeshStandardMaterial({
  color:0xc99a76
 });
 
 const body=new THREE.Mesh(
- new THREE.CapsuleGeometry(.65,.9,5,10),
- bodyMaterial
+ new THREE.CapsuleGeometry(.55,.95,5,12),
+ bodyMat
 );
 
 body.position.y=1.5;
 body.castShadow=true;
 
 const head=new THREE.Mesh(
- new THREE.SphereGeometry(.42,16,16),
- skinMaterial
+ new THREE.SphereGeometry(.4,20,20),
+ skinMat
 );
 
 head.position.y=2.8;
-head.castShadow=true;
+
+const legs=[];
+
+for(let i=0;i<2;i++){
+
+ const leg=new THREE.Mesh(
+  new THREE.CapsuleGeometry(.2,.65,4,8),
+  bodyMat
+ );
+
+ leg.position.set(i===0?-.27:.27,.5,0);
+
+ legs.push(leg);
+ player.add(leg);
+}
 
 player.add(body,head);
 
-player.position.set(0,heightAt(0,0),0);
+player.position.set(
+ 0,terrainHeight(0,0),0
+);
 
 scene.add(player);
 
+// ===================================
 // CAMERA
+// ===================================
 
 let yaw=0;
 let pitch=.12;
 
-const cameraDistance=10;
+const distance=10;
 
 function updateCamera(){
 
  const targetY=player.position.y+2;
 
  camera.position.set(
-  player.position.x-Math.sin(yaw)*cameraDistance,
+  player.position.x-Math.sin(yaw)*distance,
   targetY+4+pitch*8,
-  player.position.z-Math.cos(yaw)*cameraDistance
+  player.position.z-Math.cos(yaw)*distance
  );
 
  camera.lookAt(
-  player.position.x,
-  targetY,
-  player.position.z
+  player.position.x,targetY,player.position.z
  );
 }
 
-updateCamera();
-
+// ===================================
 // MOVEMENT
+// ===================================
 
 let moveX=0;
 let moveY=0;
@@ -413,19 +814,17 @@ function updateJoystick(e){
  let y=e.clientY-(rect.top+rect.height/2);
 
  const max=42;
+ const d=Math.hypot(x,y);
 
- const distance=Math.hypot(x,y);
-
- if(distance>max){
-  x=x/distance*max;
-  y=y/distance*max;
+ if(d>max){
+  x=x/d*max;
+  y=y/d*max;
  }
 
  moveX=x/max;
  moveY=y/max;
 
- knob.style.transform=
- `translate(${x}px,${y}px)`;
+ knob.style.transform=`translate(${x}px,${y}px)`;
 }
 
 function resetJoystick(){
@@ -433,8 +832,7 @@ function resetJoystick(){
  joystickActive=false;
  moveX=0;
  moveY=0;
-
- knob.style.transform="translate(0px,0px)";
+ knob.style.transform="translate(0,0)";
 }
 
 stick.addEventListener("pointerup",resetJoystick);
@@ -444,13 +842,12 @@ stick.addEventListener("pointercancel",resetJoystick);
 
 const look=document.getElementById("look");
 
-let lookActive=false;
-let lastX=0;
-let lastY=0;
+let looking=false;
+let lastX=0,lastY=0;
 
 look.addEventListener("pointerdown",e=>{
 
- lookActive=true;
+ looking=true;
  lastX=e.clientX;
  lastY=e.clientY;
 
@@ -459,7 +856,7 @@ look.addEventListener("pointerdown",e=>{
 
 look.addEventListener("pointermove",e=>{
 
- if(!lookActive)return;
+ if(!looking)return;
 
  const dx=e.clientX-lastX;
  const dy=e.clientY-lastY;
@@ -473,15 +870,66 @@ look.addEventListener("pointermove",e=>{
  lastY=e.clientY;
 });
 
-look.addEventListener("pointerup",()=>{
- lookActive=false;
+look.addEventListener("pointerup",()=>looking=false);
+look.addEventListener("pointercancel",()=>looking=false);
+
+// ===================================
+// DAY AND NIGHT CYCLE
+// ===================================
+
+let dayTime=0;
+
+function updateDayNight(delta){
+
+ dayTime+=delta*.008;
+
+ const angle=dayTime;
+
+ sun.position.set(
+  Math.cos(angle)*200,
+  80+Math.sin(angle)*150,
+  100
+ );
+
+ const sunlight=Math.max(
+  .12,Math.sin(angle)*.85+.15
+ );
+
+ sun.intensity=sunlight*3.5;
+
+ hemisphere.intensity=.5+sunlight*1.5;
+
+ waterMat.uniforms.sunDirection.value.copy(
+  sun.position.clone().normalize()
+ );
+}
+
+// ===================================
+// ENVIRONMENT BUILDER
+// ===================================
+
+let currentQuality="ULTRA";
+
+function rebuildEnvironment(s){
+
+ createTerrain(s.resolution);
+
+ createForest(s.trees);
+
+ createRocks(s.rocks);
+
+ createGrass();
+}
+
+rebuildEnvironment({
+ resolution:180,
+ trees:650,
+ rocks:350
 });
 
-look.addEventListener("pointercancel",()=>{
- lookActive=false;
-});
-
-// GAME LOOP
+// ===================================
+// MAIN LOOP
+// ===================================
 
 const clock=new THREE.Clock();
 
@@ -490,19 +938,26 @@ function animate(){
  requestAnimationFrame(animate);
 
  const delta=Math.min(clock.getDelta(),.05);
+ const time=clock.elapsedTime;
+
+ updateDayNight(delta);
+
+ waterMat.uniforms.time.value=time;
+
+ clouds.position.x+=delta*.7;
 
  let forward=moveY;
- let sideways=moveX;
+ let side=moveX;
 
  if(keys["w"]||keys["arrowup"])forward-=1;
  if(keys["s"]||keys["arrowdown"])forward+=1;
- if(keys["a"]||keys["arrowleft"])sideways-=1;
- if(keys["d"]||keys["arrowright"])sideways+=1;
+ if(keys["a"]||keys["arrowleft"])side-=1;
+ if(keys["d"]||keys["arrowright"])side+=1;
 
  const direction=new THREE.Vector3(
-  -Math.sin(yaw)*forward-Math.cos(yaw)*sideways,
+  -Math.sin(yaw)*forward-Math.cos(yaw)*side,
   0,
-  -Math.cos(yaw)*forward+Math.sin(yaw)*sideways
+  -Math.cos(yaw)*forward+Math.sin(yaw)*side
  );
 
  if(direction.length()>1)direction.normalize();
@@ -512,9 +967,8 @@ function animate(){
  player.position.x+=direction.x*speed*delta;
  player.position.z+=direction.z*speed*delta;
 
- player.position.y=heightAt(
-  player.position.x,
-  player.position.z
+ player.position.y=terrainHeight(
+  player.position.x,player.position.z
  );
 
  if(direction.length()>.05){
@@ -522,20 +976,21 @@ function animate(){
   player.rotation.y=Math.atan2(
    direction.x,direction.z
   );
- }
 
- water.position.y=1+Math.sin(
-  clock.elapsedTime*1.2
- )*.15;
+  body.position.y=1.5+Math.sin(time*12)*.08;
+
+  legs[0].rotation.x=Math.sin(time*12)*.6;
+  legs[1].rotation.x=-Math.sin(time*12)*.6;
+ }
 
  updateCamera();
 
  renderer.render(scene,camera);
 }
 
-animate();
-
+// ===================================
 // RESIZE
+// ===================================
 
 window.addEventListener("resize",()=>{
 
@@ -545,11 +1000,17 @@ window.addEventListener("resize",()=>{
  renderer.setSize(innerWidth,innerHeight);
 });
 
-// LOADING
+// ===================================
+// START
+// ===================================
+
+updateCamera();
+
+animate();
 
 setTimeout(()=>{
  document.getElementById("loading").style.display="none";
-},1200);
+},1500);
 
 </script>
 </body>
