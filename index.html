@@ -54,21 +54,100 @@ const ground=new THREE.Mesh(
 ground.rotation.x=-Math.PI/2;
 ground.receiveShadow=true;
 scene.add(ground);
-// GREENLAND NATURAL LAKE
-const lakeGeometry = new THREE.PlaneGeometry(38, 25);
 
-const lakeMaterial = new THREE.MeshStandardMaterial({
- color: 0x247f9c,
- roughness: 0.18,
- metalness: 0.25,
- transparent: true,
- opacity: 0.88
+ // REALISTIC 3D POND
+const pond = new THREE.Group();
+
+const pondShape = new THREE.Shape();
+pondShape.moveTo(-9, -2);
+pondShape.bezierCurveTo(-12, 3, -7, 8, -2, 7);
+pondShape.bezierCurveTo(3, 10, 10, 6, 9, 1);
+pondShape.bezierCurveTo(12, -4, 6, -9, 0, -7);
+pondShape.bezierCurveTo(-5, -10, -11, -7, -9, -2);
+
+const waterGeometry = new THREE.ShapeGeometry(pondShape, 80);
+waterGeometry.rotateX(-Math.PI / 2);
+
+const waterMaterial = new THREE.MeshPhysicalMaterial({
+  color: 0x1685a5,
+  transparent: true,
+  opacity: 0.9,
+  roughness: 0.18,
+  metalness: 0.15,
+  clearcoat: 1,
+  clearcoatRoughness: 0.1,
+  side: THREE.DoubleSide
 });
 
-const lake = new THREE.Mesh(lakeGeometry, lakeMaterial);
+const water = new THREE.Mesh(waterGeometry, waterMaterial);
+water.position.y = 0.15;
+pond.add(water);
 
-lake.rotation.x = -Math.PI / 2;
-lake.position.set(18, 0.08, -22);
+// Muddy shoreline
+const shore = new THREE.Mesh(
+  new THREE.RingGeometry(8.5, 10, 96),
+  new THREE.MeshStandardMaterial({
+    color: 0x806342,
+    roughness: 1,
+    side: THREE.DoubleSide
+  })
+);
+
+shore.rotation.x = -Math.PI / 2;
+shore.position.y = 0.08;
+pond.add(shore);
+
+// Small stones
+const stoneMaterial = new THREE.MeshStandardMaterial({
+  color: 0x77766b,
+  roughness: 1
+});
+
+for (let i = 0; i < 40; i++) {
+  const angle = Math.random() * Math.PI * 2;
+  const radius = 9 + Math.random();
+
+  const stone = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(0.2 + Math.random() * 0.2),
+    stoneMaterial
+  );
+
+  stone.position.set(
+    Math.cos(angle) * radius,
+    0.13,
+    Math.sin(angle) * radius
+  );
+
+  stone.scale.y = 0.5;
+  pond.add(stone);
+}
+
+// Water waves
+const originalPositions =
+  waterGeometry.attributes.position.array.slice();
+
+function animatePondWater(time) {
+  const positions = waterGeometry.attributes.position;
+
+  for (let i = 0; i < positions.count; i++) {
+    const x = originalPositions[i * 3];
+    const z = originalPositions[i * 3 + 1];
+
+    const wave =
+      Math.sin(x * 0.8 + time * 1.5) * 0.045 +
+      Math.cos(z * 0.7 + time * 1.2) * 0.035;
+
+    positions.setZ(i, wave);
+  }
+
+  positions.needsUpdate = true;
+  waterGeometry.computeVertexNormals();
+}
+
+// Original pond location
+pond.position.set(18, 0, -22);
+scene.add(pond);
+
 
 scene.add(lake);
 function rand(a,b){return a+Math.random()*(b-a)}
