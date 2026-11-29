@@ -1,1017 +1,301 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>FRONTIER | Ultra Realistic World</title>
-
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>FRONTIER — Ultra Visual Prototype</title>
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;overflow:hidden;background:#111;
- font-family:Arial,sans-serif;touch-action:none;
-}
-canvas{display:block}
-#brand{
- position:absolute;top:18px;left:20px;
- color:white;font-size:25px;font-weight:bold;
- letter-spacing:5px;text-shadow:0 2px 12px #000;
- pointer-events:none;
-}
-#subtitle{
- position:absolute;top:51px;left:22px;
- color:#ddd;font-size:10px;letter-spacing:2px;
-}
-#status{
- position:absolute;top:18px;right:15px;
- color:white;text-align:right;font-size:11px;
- line-height:1.7;pointer-events:none;
-}
-#settings{
- position:absolute;top:88px;right:12px;
- display:flex;gap:5px;
-}
-button{
- background:#111a;color:white;
- border:1px solid #ffffff70;
- border-radius:5px;padding:9px 10px;
- font-size:10px;
-}
-button.active{background:#d3b47c;color:#111}
-#stick{
- position:absolute;bottom:30px;left:25px;
- width:125px;height:125px;border-radius:50%;
- border:2px solid #ffffff65;background:#ffffff17;
- touch-action:none;
-}
-#knob{
- position:absolute;left:36px;top:36px;
- width:48px;height:48px;border-radius:50%;
- background:#ffffffa8;
-}
-#look{
- position:absolute;right:0;bottom:0;
- width:60%;height:65%;touch-action:none;
-}
-#loading{
- position:absolute;inset:0;background:#111c22;
- color:white;display:flex;align-items:center;
- justify-content:center;z-index:10;
- letter-spacing:5px;font-size:20px;
-}
-#help{
- position:absolute;bottom:12px;left:50%;
- transform:translateX(-50%);
- color:#ffffffaa;font-size:10px;
- white-space:nowrap;pointer-events:none;
-}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Arial,sans-serif;touch-action:none}
+canvas{display:block}#brand{position:fixed;top:16px;left:18px;color:#fff;font-weight:800;font-size:24px;letter-spacing:5px;text-shadow:0 2px 12px #000;pointer-events:none}
+#tag{position:fixed;top:48px;left:20px;color:#e8e8e8;font-size:9px;letter-spacing:2px;pointer-events:none}
+#hud{position:fixed;top:15px;right:14px;color:#fff;text-align:right;font-size:10px;line-height:1.7;text-shadow:0 2px 6px #000;pointer-events:none}
+#settings{position:fixed;right:12px;top:82px;display:flex;gap:5px}
+button{border:1px solid #ffffff80;background:#111b;color:#fff;border-radius:5px;padding:8px 10px;font-size:10px}
+button.active{background:#d6bd8c;color:#171717}
+#stick{position:fixed;left:24px;bottom:26px;width:124px;height:124px;border:2px solid #ffffff75;border-radius:50%;background:#ffffff18;touch-action:none}
+#knob{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:#ffffffb8}
+#look{position:fixed;right:0;bottom:0;width:62%;height:68%;touch-action:none}
+#help{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);color:#ffffffb8;font-size:9px;white-space:nowrap;pointer-events:none}
+#loading{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:#101820;color:white;letter-spacing:5px;font-weight:bold}
 </style>
 </head>
-
 <body>
-
 <div id="loading">FRONTIER</div>
-<div id="brand">FRONTIER</div>
-<div id="subtitle">BEYOND THE HORIZON</div>
-
-<div id="status">
- GRAPHICS: <span id="qualityText">ULTRA</span><br>
- ENVIRONMENT: ACTIVE
-</div>
-
+<div id="brand">FRONTIER</div><div id="tag">BEYOND THE HORIZON</div>
+<div id="hud">GRAPHICS: <span id="qualityLabel">ULTRA</span><br>WORLD: ACTIVE<br><span id="resolutionLabel">TEXTURE PIPELINE: READY</span></div>
 <div id="settings">
- <button onclick="setQuality('LOW')">LOW</button>
- <button onclick="setQuality('HIGH')">HIGH</button>
- <button class="active" onclick="setQuality('ULTRA')">ULTRA</button>
+<button onclick="setQuality('LOW')">LOW</button><button onclick="setQuality('HIGH')">HIGH</button><button class="active" onclick="setQuality('ULTRA')">ULTRA</button>
 </div>
-
-<div id="stick"><div id="knob"></div></div>
-<div id="look"></div>
-<div id="help">WASD / JOYSTICK TO MOVE • DRAG RIGHT TO LOOK</div>
+<div id="stick"><div id="knob"></div></div><div id="look"></div>
+<div id="help">WASD / JOYSTICK TO MOVE • DRAG RIGHT SIDE TO LOOK</div>
 
 <script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-import * as THREE from
-'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-
-// ===================================
-// FRONTIER GRAPHICS ENGINE
-// ===================================
+/* FRONTIER VISUAL ENGINE — single-file procedural prototype.
+   8K-ready texture pipeline; generated textures are resolution-adaptive.
+   Real photorealism still requires authored high-resolution source assets. */
 
 const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9abbd0);
+scene.fog = new THREE.FogExp2(0xa9c2cc, 0.00062);
 
-scene.background = new THREE.Color(0x8cb5d0);
-
-scene.fog = new THREE.FogExp2(0xa5c0ce,0.00065);
-
-const camera = new THREE.PerspectiveCamera(
- 70,innerWidth/innerHeight,0.1,3000
-);
-
-const renderer = new THREE.WebGLRenderer({
- antialias:true,
- powerPreference:"high-performance"
-});
-
+const camera = new THREE.PerspectiveCamera(68, innerWidth/innerHeight, 0.1, 3500);
+const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.15;
-
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
-// ===================================
-// QUALITY SETTINGS
-// ===================================
-
-window.setQuality=function(level){
-
- const mobile=innerWidth<800;
-
- const settings={
-  LOW:{
-   pixel:1,
-   shadows:false,
-   trees:180,
-   rocks:100,
-   resolution:80,
-   shadowSize:512
-  },
-  HIGH:{
-   pixel:mobile?1.25:1.5,
-   shadows:true,
-   trees:450,
-   rocks:250,
-   resolution:130,
-   shadowSize:2048
-  },
-  ULTRA:{
-   pixel:mobile?1.5:2,
-   shadows:true,
-   trees:mobile?650:1000,
-   rocks:mobile?350:600,
-   resolution:180,
-   shadowSize:4096
-  }
- };
-
- const s=settings[level];
-
- renderer.setPixelRatio(Math.min(devicePixelRatio,s.pixel));
- renderer.shadowMap.enabled=s.shadows;
-
- sun.shadow.mapSize.set(s.shadowSize,s.shadowSize);
- sun.shadow.needsUpdate=true;
-
- document.getElementById("qualityText").textContent=level;
-
- document.querySelectorAll("#settings button").forEach(b=>{
-  b.classList.toggle("active",b.textContent===level);
- });
-
- rebuildEnvironment(s);
-};
-
-// ===================================
-// LIGHTING
-// ===================================
-
-const hemisphere=new THREE.HemisphereLight(
- 0xc9e6ff,0x3e4932,1.8
-);
-
-scene.add(hemisphere);
-
-const sun=new THREE.DirectionalLight(
- 0xffe0b0,3.5
-);
-
-sun.position.set(-150,220,100);
-sun.castShadow=true;
-
-sun.shadow.camera.left=-180;
-sun.shadow.camera.right=180;
-sun.shadow.camera.top=180;
-sun.shadow.camera.bottom=-180;
-sun.shadow.camera.far=500;
-
+const hemi = new THREE.HemisphereLight(0xcce7ff,0x39472d,1.55);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffe1b7,3.0);
+sun.position.set(-180,230,130);
+sun.castShadow = true;
+sun.shadow.camera.left=-180; sun.shadow.camera.right=180;
+sun.shadow.camera.top=180; sun.shadow.camera.bottom=-180;
+sun.shadow.camera.near=1; sun.shadow.camera.far=650;
+sun.shadow.bias=-0.00015;
 scene.add(sun);
 
-// ===================================
-// SKY
-// ===================================
-
-const skyGeo=new THREE.SphereGeometry(1800,48,32);
-
-const skyMat=new THREE.ShaderMaterial({
- side:THREE.BackSide,
- uniforms:{
-  sunHeight:{value:0.8}
- },
- vertexShader:`
- varying vec3 vPos;
- void main(){
-  vPos=position;
-  gl_Position=projectionMatrix*modelViewMatrix*
-  vec4(position,1.0);
- }
- `,
- fragmentShader:`
- varying vec3 vPos;
- uniform float sunHeight;
-
- void main(){
-  float h=normalize(vPos).y;
-
-  vec3 horizon=vec3(0.76,0.82,0.83);
-  vec3 upper=vec3(0.08,0.30,0.53);
-
-  float t=smoothstep(-0.1,0.8,h);
-
-  vec3 color=mix(horizon,upper,t);
-
-  float glow=pow(
-   max(0.0,1.0-abs(h-0.1)*5.0),3.0
-  );
-
-  color+=vec3(0.35,0.23,0.12)*glow;
-
-  gl_FragColor=vec4(color,1.0);
- }
- `
-});
-
-const sky=new THREE.Mesh(skyGeo,skyMat);
-scene.add(sky);
-
-// ===================================
-// PROCEDURAL TERRAIN
-// ===================================
-
-function noise(x,z){
- return (
-  Math.sin(x*.018)*6+
-  Math.cos(z*.022)*5+
-  Math.sin((x+z)*.012)*9+
-  Math.cos((x-z)*.032)*3+
-  Math.sin(x*.075)*1.2
- );
+function seededNoise(x,z){
+ return Math.sin(x*.017)*5.5 + Math.cos(z*.021)*4.5 +
+ Math.sin((x+z)*.011)*8 + Math.cos((x-z)*.032)*2.4 +
+ Math.sin(x*.073)*.8 + Math.cos(z*.087)*.7;
+}
+function heightAt(x,z){
+ const hills = Math.sin(x*.006)*8 + Math.cos(z*.008)*7;
+ const ridge = Math.pow(Math.max(0,Math.sin(x*.004+z*.003)),2)*13;
+ return seededNoise(x,z)+hills+ridge;
 }
 
-function terrainHeight(x,z){
-
- const mountain=noise(x,z);
-
- const hills=
- Math.sin(x*.008)*10+
- Math.cos(z*.009)*8;
-
- return mountain+hills;
-}
-
-let terrain;
-
-function createTerrain(resolution){
-
- if(terrain)scene.remove(terrain);
-
- const geo=new THREE.PlaneGeometry(
- 1200,1200,resolution,resolution
- );
-
- geo.rotateX(-Math.PI/2);
-
- const pos=geo.attributes.position;
- const colors=[];
-
- for(let i=0;i<pos.count;i++){
-
-  const x=pos.getX(i);
-  const z=pos.getZ(i);
-
-  const h=terrainHeight(x,z);
-
-  pos.setY(i,h);
-
-  let color;
-
-  if(h>24){
-   color=new THREE.Color(0x777a76);
-  }else if(h>14){
-   color=new THREE.Color(0x64705a);
-  }else{
-   color=new THREE.Color(0x547445);
+function makeCanvasTexture(size,kind){
+ const c=document.createElement('canvas'); c.width=size; c.height=size;
+ const ctx=c.getContext('2d',{alpha:false});
+ if(kind==='ground'){
+  ctx.fillStyle='#657c4a'; ctx.fillRect(0,0,size,size);
+  for(let i=0;i<Math.min(size*size/3,95000);i++){
+   const x=Math.random()*size,y=Math.random()*size,r=Math.random()*2.4+.4;
+   const light=Math.random()>.5;
+   ctx.fillStyle=light?'rgba(183,174,116,.16)':'rgba(20,39,16,.19)';
+   ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
   }
-
-  const variation=Math.sin(x*.17+z*.13)*.035;
-
-  color.multiplyScalar(1+variation);
-
-  colors.push(color.r,color.g,color.b);
+ }else if(kind==='rock'){
+  ctx.fillStyle='#777970';ctx.fillRect(0,0,size,size);
+  for(let i=0;i<Math.min(size*size/5,70000);i++){
+   const v=70+Math.random()*100;
+   ctx.fillStyle=`rgba(${v},${v},${v-5},${Math.random()*.35})`;
+   ctx.fillRect(Math.random()*size,Math.random()*size,Math.random()*5+1,Math.random()*5+1);
+  }
+ }else{
+  ctx.fillStyle='#31552e';ctx.fillRect(0,0,size,size);
+  for(let i=0;i<Math.min(size*size/4,80000);i++){
+   ctx.fillStyle=Math.random()>.5?'rgba(110,145,66,.2)':'rgba(9,35,16,.22)';
+   ctx.fillRect(Math.random()*size,Math.random()*size,2,5);
+  }
  }
+ const t=new THREE.CanvasTexture(c);
+ t.colorSpace=THREE.SRGBColorSpace;
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;
+ t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);
+ return t;
+}
 
- geo.setAttribute(
-  'color',new THREE.Float32BufferAttribute(colors,3)
- );
+let terrain, forest, rocks, grass, groundMat, rockMat, leafMat;
+let quality='ULTRA';
+const qualitySettings={
+ LOW:{pixel:1,segments:90,trees:190,rocks:100,grass:900,tex:512,shadows:false},
+ HIGH:{pixel:1.25,segments:140,trees:430,rocks:240,grass:2600,tex:1024,shadows:true},
+ ULTRA:{pixel:1.5,segments:190,trees:700,rocks:380,grass:5200,tex:2048,shadows:true}
+};
 
- geo.computeVertexNormals();
-
- const mat=new THREE.MeshStandardMaterial({
-  vertexColors:true,
-  roughness:0.95,
-  metalness:0
+function buildTerrain(s){
+ if(terrain)scene.remove(terrain);
+ const g=new THREE.PlaneGeometry(1400,1400,s.segments,s.segments);
+ g.rotateX(-Math.PI/2);
+ const p=g.attributes.position, cols=[];
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),z=p.getZ(i),h=heightAt(x,z);
+  p.setY(i,h);
+  let col;
+  if(h>26) col=new THREE.Color(0x777a75);
+  else if(h>17) col=new THREE.Color(0x65705a);
+  else col=new THREE.Color(0x597747);
+  const variation=1+Math.sin(x*.16+z*.13)*.035;
+  col.multiplyScalar(variation); cols.push(col.r,col.g,col.b);
+ }
+ g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+ g.computeVertexNormals();
+ groundMat=new THREE.MeshStandardMaterial({
+  color:0xffffff,map:makeCanvasTexture(s.tex,'ground'),
+  vertexColors:true,roughness:1,metalness:0
  });
-
- terrain=new THREE.Mesh(geo,mat);
-
- terrain.receiveShadow=true;
- scene.add(terrain);
+ groundMat.map.repeat.set(38,38);
+ terrain=new THREE.Mesh(g,groundMat);
+ terrain.receiveShadow=true;scene.add(terrain);
 }
 
-// ===================================
-// PROCEDURAL GROUND TEXTURE
-// ===================================
-
-function createGroundTexture(){
-
- const size=2048;
-
- const canvas=document.createElement("canvas");
- canvas.width=size;
- canvas.height=size;
-
- const ctx=canvas.getContext("2d");
-
- ctx.fillStyle="#667e4c";
- ctx.fillRect(0,0,size,size);
-
- for(let i=0;i<50000;i++){
-
-  const x=Math.random()*size;
-  const y=Math.random()*size;
-  const r=Math.random()*2+0.5;
-
-  const v=Math.random()>.5?1:-1;
-
-  ctx.fillStyle=v>0?
-  "rgba(175,170,110,0.12)":
-  "rgba(25,45,18,0.13)";
-
-  ctx.beginPath();
-  ctx.arc(x,y,r,0,Math.PI*2);
-  ctx.fill();
- }
-
- const texture=new THREE.CanvasTexture(canvas);
-
- texture.colorSpace=THREE.SRGBColorSpace;
- texture.wrapS=THREE.RepeatWrapping;
- texture.wrapT=THREE.RepeatWrapping;
- texture.repeat.set(30,30);
- texture.anisotropy=Math.min(
-  renderer.capabilities.getMaxAnisotropy(),8
- );
-
- return texture;
-}
-
-// ===================================
-// TREES AND FORESTS
-// ===================================
-
-const trunkMat=new THREE.MeshStandardMaterial({
- color:0x503522,roughness:1
-});
-
-const leafMat=new THREE.MeshStandardMaterial({
- color:0x294e29,roughness:1
-});
-
-const trunkGeo=new THREE.CylinderGeometry(.35,.55,6,7);
-const leafGeo=new THREE.ConeGeometry(3.7,10,8);
-
-let forest;
-
-function createForest(count){
-
+const trunkGeo=new THREE.CylinderGeometry(.3,.48,5.5,7);
+const crownGeo=new THREE.ConeGeometry(3.5,9,8);
+const trunkMat=new THREE.MeshStandardMaterial({color:0x4b3324,roughness:1});
+leafMat=new THREE.MeshStandardMaterial({color:0xffffff,map:makeCanvasTexture(1024,'leaves'),roughness:1});
+function buildForest(count){
  if(forest)scene.remove(forest);
-
  forest=new THREE.Group();
-
- const trunks=new THREE.InstancedMesh(
-  trunkGeo,trunkMat,count
- );
-
- const leaves=new THREE.InstancedMesh(
-  leafGeo,leafMat,count
- );
-
- const dummy=new THREE.Object3D();
-
- let index=0;
-
- for(let i=0;i<count*1.5 && index<count;i++){
-
-  const x=(Math.random()-.5)*1050;
-  const z=(Math.random()-.5)*1050;
-
-  if(Math.abs(x)<30&&Math.abs(z)<30)continue;
-
-  const y=terrainHeight(x,z);
-
-  const scale=.7+Math.random()*1.4;
-
-  dummy.position.set(x,y+3*scale,z);
-  dummy.scale.setScalar(scale);
-  dummy.rotation.y=Math.random()*Math.PI*2;
-  dummy.updateMatrix();
-
-  trunks.setMatrixAt(index,dummy.matrix);
-
-  dummy.position.y=y+10*scale;
-  dummy.updateMatrix();
-
-  leaves.setMatrixAt(index,dummy.matrix);
-
-  index++;
+ const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,count);
+ const crowns=new THREE.InstancedMesh(crownGeo,leafMat,count);
+ const d=new THREE.Object3D();let n=0;
+ for(let i=0;i<count*1.4&&n<count;i++){
+  const x=(Math.random()-.5)*1250,z=(Math.random()-.5)*1250;
+  if(Math.abs(x)<32&&Math.abs(z)<32)continue;
+  const y=heightAt(x,z),sc=.65+Math.random()*1.45;
+  d.position.set(x,y+2.75*sc,z);d.rotation.y=Math.random()*6.28;d.scale.setScalar(sc);d.updateMatrix();trunks.setMatrixAt(n,d.matrix);
+  d.position.y=y+8.4*sc;d.updateMatrix();crowns.setMatrixAt(n,d.matrix);n++;
  }
-
- trunks.count=index;
- leaves.count=index;
-
- trunks.castShadow=true;
- leaves.castShadow=true;
-
- forest.add(trunks);
- forest.add(leaves);
-
- scene.add(forest);
+ trunks.count=crowns.count=n;trunks.castShadow=true;crowns.castShadow=true;
+ forest.add(trunks,crowns);scene.add(forest);
 }
 
-// ===================================
-// ROCKS
-// ===================================
-
-const rockGeo=new THREE.DodecahedronGeometry(1,1);
-
-const rockMat=new THREE.MeshStandardMaterial({
- color:0x777b79,
- roughness:0.94
-});
-
-let rocks;
-
-function createRocks(count){
-
+function buildRocks(count){
  if(rocks)scene.remove(rocks);
-
- rocks=new THREE.InstancedMesh(
-  rockGeo,rockMat,count
- );
-
- const dummy=new THREE.Object3D();
-
+ rockMat=new THREE.MeshStandardMaterial({color:0xffffff,map:makeCanvasTexture(1024,'rock'),roughness:.96});
+ rocks=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,1),rockMat,count);
+ const d=new THREE.Object3D();
  for(let i=0;i<count;i++){
-
-  const x=(Math.random()-.5)*1050;
-  const z=(Math.random()-.5)*1050;
-
-  const size=.8+Math.random()*4;
-
-  dummy.position.set(
-   x,terrainHeight(x,z)+size*.3,z
-  );
-
-  dummy.scale.set(
-   size,size*.65,size
-  );
-
-  dummy.rotation.set(
-   Math.random(),Math.random(),Math.random()
-  );
-
-  dummy.updateMatrix();
-
-  rocks.setMatrixAt(i,dummy.matrix);
+  const x=(Math.random()-.5)*1250,z=(Math.random()-.5)*1250,sc=.8+Math.random()*4;
+  d.position.set(x,heightAt(x,z)+sc*.25,z);
+  d.scale.set(sc,sc*.65,sc*.85);d.rotation.set(Math.random(),Math.random(),Math.random());d.updateMatrix();rocks.setMatrixAt(i,d.matrix);
  }
-
- rocks.castShadow=true;
- rocks.receiveShadow=true;
-
- scene.add(rocks);
+ rocks.castShadow=true;rocks.receiveShadow=true;scene.add(rocks);
 }
 
-// ===================================
-// GRASS
-// ===================================
-
-const grassGeo=new THREE.BufferGeometry();
-
-const grassVertices=[
- 0,0,0, .1,1.5,0, .2,0,0
-];
-
-grassGeo.setAttribute(
- "position",
- new THREE.Float32BufferAttribute(grassVertices,3)
-);
-
-grassGeo.computeVertexNormals();
-
-const grassMat=new THREE.MeshStandardMaterial({
- color:0x668a42,
- side:THREE.DoubleSide,
- roughness:1
-});
-
-let grass;
-
-function createGrass(){
-
+function buildGrass(count){
  if(grass)scene.remove(grass);
-
- const count=3500;
-
- grass=new THREE.InstancedMesh(
-  grassGeo,grassMat,count
- );
-
- const dummy=new THREE.Object3D();
-
+ const geo=new THREE.BufferGeometry();
+ const verts=[-.08,0,0, 0,1.25,0, .08,0,0, 0,0,-.08, 0,1.05,0, 0,0,.08];
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.computeVertexNormals();
+ const mat=new THREE.MeshStandardMaterial({color:0x78984d,side:THREE.DoubleSide,roughness:1});
+ grass=new THREE.InstancedMesh(geo,mat,count);
+ const d=new THREE.Object3D();
  for(let i=0;i<count;i++){
-
-  const x=(Math.random()-.5)*1000;
-  const z=(Math.random()-.5)*1000;
-
-  dummy.position.set(
-   x,terrainHeight(x,z)+.2,z
-  );
-
-  dummy.rotation.y=Math.random()*6.28;
-
-  const scale=.5+Math.random()*1.2;
-
-  dummy.scale.setScalar(scale);
-  dummy.updateMatrix();
-
-  grass.setMatrixAt(i,dummy.matrix);
+  const x=(Math.random()-.5)*1250,z=(Math.random()-.5)*1250;
+  d.position.set(x,heightAt(x,z)+.12,z);d.rotation.y=Math.random()*6.28;
+  const sc=.5+Math.random()*1.3;d.scale.setScalar(sc);d.updateMatrix();grass.setMatrixAt(i,d.matrix);
  }
-
  scene.add(grass);
 }
 
-// ===================================
-// REALISTIC WATER SHADER
-// ===================================
-
-const waterGeo=new THREE.PlaneGeometry(
- 600,600,1,1
-);
-
 const waterMat=new THREE.ShaderMaterial({
-
- transparent:true,
-
- uniforms:{
-  time:{value:0},
-  sunDirection:{value:new THREE.Vector3(-1,1,.5).normalize()}
- },
-
- vertexShader:`
- uniform float time;
- varying vec2 vUv;
- varying vec3 vWorld;
-
- void main(){
-
-  vUv=uv;
-
-  vec3 p=position;
-
-  float wave=
-  sin(p.x*.025+time*1.2)*.25+
-  cos(p.y*.035+time)*.18;
-
-  p.z+=wave;
-
-  vec4 world=modelMatrix*vec4(p,1.0);
-
-  vWorld=world.xyz;
-
-  gl_Position=
-  projectionMatrix*viewMatrix*world;
- }
- `,
-
- fragmentShader:`
- uniform float time;
- uniform vec3 sunDirection;
-
- varying vec2 vUv;
- varying vec3 vWorld;
-
- void main(){
-
-  float wave=
-  sin(vWorld.x*.04+time)*.5+
-  cos(vWorld.z*.05+time*.8)*.5;
-
-  vec3 deep=vec3(.015,.16,.22);
-  vec3 shallow=vec3(.09,.39,.43);
-
-  vec3 color=mix(deep,shallow,wave*.5+.5);
-
-  float highlight=pow(
-   max(0.0,sin(vWorld.x*.12+time*2.0)*
-   cos(vWorld.z*.1)),12.0
-  );
-
-  color+=vec3(.45,.65,.68)*highlight;
-
-  gl_FragColor=vec4(color,.88);
- }
- `
-
+ transparent:true,uniforms:{time:{value:0}},
+ vertexShader:`uniform float time; varying vec3 vPos; varying vec2 vUv;
+ void main(){vUv=uv;vec3 p=position;
+ p.z+=sin(p.x*.025+time)*.22+cos(p.y*.035+time*.8)*.16;
+ vec4 w=modelMatrix*vec4(p,1.);vPos=w.xyz;
+ gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`uniform float time;varying vec3 vPos;varying vec2 vUv;
+ void main(){float w=sin(vPos.x*.04+time)*.5+cos(vPos.z*.05+time*.7)*.5;
+ vec3 c=mix(vec3(.012,.105,.16),vec3(.10,.39,.44),w*.5+.5);
+ float glint=pow(max(0.,sin(vPos.x*.13+time)*cos(vPos.z*.1)),13.);
+ c+=vec3(.45,.66,.72)*glint;gl_FragColor=vec4(c,.9);}`
 });
+const water=new THREE.Mesh(new THREE.PlaneGeometry(620,620,1,1),waterMat);
+water.rotation.x=-Math.PI/2;water.position.set(190,1.4,180);scene.add(water);
 
-const water=new THREE.Mesh(waterGeo,waterMat);
-
-water.rotation.x=-Math.PI/2;
-water.position.set(180,1.5,170);
-
-scene.add(water);
-
-// ===================================
-// CLOUDS
-// ===================================
-
-const cloudMat=new THREE.MeshStandardMaterial({
- color:0xffffff,
- transparent:true,
- opacity:.32,
- roughness:1
-});
-
-const cloudGeo=new THREE.SphereGeometry(1,12,8);
+const sky=new THREE.Mesh(new THREE.SphereGeometry(2200,32,24),new THREE.ShaderMaterial({
+ side:THREE.BackSide,
+ vertexShader:`varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying vec3 v;void main(){float h=normalize(v).y;vec3 c=mix(vec3(.77,.83,.84),vec3(.09,.31,.53),smoothstep(-.1,.85,h));float glow=pow(max(0.,1.-abs(h-.1)*5.),3.);c+=vec3(.3,.2,.12)*glow;gl_FragColor=vec4(c,1.);}`
+}));scene.add(sky);
 
 const clouds=new THREE.Group();
-
-for(let i=0;i<65;i++){
-
- const cloud=new THREE.Group();
-
- const x=(Math.random()-.5)*1200;
- const z=(Math.random()-.5)*1200;
-
- const pieces=4+Math.floor(Math.random()*5);
-
- for(let j=0;j<pieces;j++){
-
-  const puff=new THREE.Mesh(cloudGeo,cloudMat);
-
-  puff.position.set(
-   j*5,Math.random()*3,Math.random()*3
-  );
-
-  puff.scale.set(
-   8+Math.random()*8,
-   3+Math.random()*3,
-   5+Math.random()*5
-  );
-
-  cloud.add(puff);
+const cloudMat=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.38,roughness:1});
+for(let i=0;i<48;i++){
+ const group=new THREE.Group();
+ for(let j=0;j<5;j++){
+  const puff=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),cloudMat);
+  puff.position.set(j*5,Math.random()*2,Math.random()*2);
+  puff.scale.set(7+Math.random()*7,3+Math.random()*3,5+Math.random()*5);group.add(puff);
  }
-
- cloud.position.set(x,95+Math.random()*65,z);
-
- clouds.add(cloud);
+ group.position.set((Math.random()-.5)*1500,100+Math.random()*80,(Math.random()-.5)*1500);clouds.add(group);
 }
-
 scene.add(clouds);
 
-// ===================================
-// PLAYER CHARACTER
-// ===================================
-
 const player=new THREE.Group();
-
-const bodyMat=new THREE.MeshStandardMaterial({
- color:0x293949,
- roughness:.75
-});
-
-const skinMat=new THREE.MeshStandardMaterial({
- color:0xc99a76
-});
-
-const body=new THREE.Mesh(
- new THREE.CapsuleGeometry(.55,.95,5,12),
- bodyMat
-);
-
-body.position.y=1.5;
-body.castShadow=true;
-
-const head=new THREE.Mesh(
- new THREE.SphereGeometry(.4,20,20),
- skinMat
-);
-
-head.position.y=2.8;
-
+const suit=new THREE.MeshStandardMaterial({color:0x293847,roughness:.72});
+const skin=new THREE.MeshStandardMaterial({color:0xc99a76,roughness:.85});
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.52,.95,5,12),suit);torso.position.y=1.45;torso.castShadow=true;player.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.39,20,20),skin);head.position.y=2.75;head.castShadow=true;player.add(head);
 const legs=[];
+for(let i=0;i<2;i++){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.65,4,8),suit);leg.position.set(i? .25:-.25,.48,0);player.add(leg);legs.push(leg);}
+player.position.set(0,heightAt(0,0),0);scene.add(player);
 
-for(let i=0;i<2;i++){
-
- const leg=new THREE.Mesh(
-  new THREE.CapsuleGeometry(.2,.65,4,8),
-  bodyMat
- );
-
- leg.position.set(i===0?-.27:.27,.5,0);
-
- legs.push(leg);
- player.add(leg);
-}
-
-player.add(body,head);
-
-player.position.set(
- 0,terrainHeight(0,0),0
-);
-
-scene.add(player);
-
-// ===================================
-// CAMERA
-// ===================================
-
-let yaw=0;
-let pitch=.12;
-
-const distance=10;
-
+let yaw=0,pitch=.12;
 function updateCamera(){
-
- const targetY=player.position.y+2;
-
- camera.position.set(
-  player.position.x-Math.sin(yaw)*distance,
-  targetY+4+pitch*8,
-  player.position.z-Math.cos(yaw)*distance
- );
-
- camera.lookAt(
-  player.position.x,targetY,player.position.z
- );
+ const ty=player.position.y+1.9;
+ camera.position.set(player.position.x-Math.sin(yaw)*10,ty+4+pitch*8,player.position.z-Math.cos(yaw)*10);
+ camera.lookAt(player.position.x,ty,player.position.z);
 }
 
-// ===================================
-// MOVEMENT
-// ===================================
-
-let moveX=0;
-let moveY=0;
-
+let moveX=0,moveY=0,looking=false,lastX=0,lastY=0;
 const keys={};
-
-window.addEventListener("keydown",e=>{
- keys[e.key.toLowerCase()]=true;
-});
-
-window.addEventListener("keyup",e=>{
- keys[e.key.toLowerCase()]=false;
-});
-
-// JOYSTICK
-
-const stick=document.getElementById("stick");
-const knob=document.getElementById("knob");
-
-let joystickActive=false;
-
-stick.addEventListener("pointerdown",e=>{
- joystickActive=true;
- stick.setPointerCapture(e.pointerId);
- updateJoystick(e);
-});
-
-stick.addEventListener("pointermove",e=>{
- if(joystickActive)updateJoystick(e);
-});
-
-function updateJoystick(e){
-
- const rect=stick.getBoundingClientRect();
-
- let x=e.clientX-(rect.left+rect.width/2);
- let y=e.clientY-(rect.top+rect.height/2);
-
- const max=42;
- const d=Math.hypot(x,y);
-
- if(d>max){
-  x=x/d*max;
-  y=y/d*max;
- }
-
- moveX=x/max;
- moveY=y/max;
-
- knob.style.transform=`translate(${x}px,${y}px)`;
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');
+let joy=false;
+stick.addEventListener('pointerdown',e=>{joy=true;stick.setPointerCapture(e.pointerId);joyMove(e);});
+stick.addEventListener('pointermove',e=>{if(joy)joyMove(e);});
+function joyMove(e){
+ const r=stick.getBoundingClientRect();let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
+ const max=42,d=Math.hypot(x,y);if(d>max){x=x/d*max;y=y/d*max;}
+ moveX=x/max;moveY=y/max;knob.style.transform=`translate(${x}px,${y}px)`;
 }
+function stopJoy(){joy=false;moveX=moveY=0;knob.style.transform='translate(0,0)';}
+stick.addEventListener('pointerup',stopJoy);stick.addEventListener('pointercancel',stopJoy);
+const look=document.getElementById('look');
+look.addEventListener('pointerdown',e=>{looking=true;lastX=e.clientX;lastY=e.clientY;look.setPointerCapture(e.pointerId);});
+look.addEventListener('pointermove',e=>{if(!looking)return; yaw-=(e.clientX-lastX)*.005;pitch-=(e.clientY-lastY)*.003;pitch=Math.max(-.5,Math.min(.5,pitch));lastX=e.clientX;lastY=e.clientY;});
+look.addEventListener('pointerup',()=>looking=false);look.addEventListener('pointercancel',()=>looking=false);
 
-function resetJoystick(){
-
- joystickActive=false;
- moveX=0;
- moveY=0;
- knob.style.transform="translate(0,0)";
-}
-
-stick.addEventListener("pointerup",resetJoystick);
-stick.addEventListener("pointercancel",resetJoystick);
-
-// CAMERA TOUCH
-
-const look=document.getElementById("look");
-
-let looking=false;
-let lastX=0,lastY=0;
-
-look.addEventListener("pointerdown",e=>{
-
- looking=true;
- lastX=e.clientX;
- lastY=e.clientY;
-
- look.setPointerCapture(e.pointerId);
-});
-
-look.addEventListener("pointermove",e=>{
-
- if(!looking)return;
-
- const dx=e.clientX-lastX;
- const dy=e.clientY-lastY;
-
- yaw-=dx*.005;
- pitch-=dy*.003;
-
- pitch=Math.max(-.5,Math.min(.5,pitch));
-
- lastX=e.clientX;
- lastY=e.clientY;
-});
-
-look.addEventListener("pointerup",()=>looking=false);
-look.addEventListener("pointercancel",()=>looking=false);
-
-// ===================================
-// DAY AND NIGHT CYCLE
-// ===================================
-
-let dayTime=0;
-
-function updateDayNight(delta){
-
- dayTime+=delta*.008;
-
- const angle=dayTime;
-
- sun.position.set(
-  Math.cos(angle)*200,
-  80+Math.sin(angle)*150,
-  100
- );
-
- const sunlight=Math.max(
-  .12,Math.sin(angle)*.85+.15
- );
-
- sun.intensity=sunlight*3.5;
-
- hemisphere.intensity=.5+sunlight*1.5;
-
- waterMat.uniforms.sunDirection.value.copy(
-  sun.position.clone().normalize()
- );
-}
-
-// ===================================
-// ENVIRONMENT BUILDER
-// ===================================
-
-let currentQuality="ULTRA";
-
-function rebuildEnvironment(s){
-
- createTerrain(s.resolution);
-
- createForest(s.trees);
-
- createRocks(s.rocks);
-
- createGrass();
-}
-
-rebuildEnvironment({
- resolution:180,
- trees:650,
- rocks:350
-});
-
-// ===================================
-// MAIN LOOP
-// ===================================
-
-const clock=new THREE.Clock();
-
+window.setQuality=function(level){
+ quality=level;const s=qualitySettings[level];
+ renderer.setPixelRatio(Math.min(devicePixelRatio,s.pixel));
+ renderer.shadowMap.enabled=s.shadows;sun.castShadow=s.shadows;
+ sun.shadow.mapSize.set(level==='ULTRA'?2048:level==='HIGH'?1024:512,level==='ULTRA'?2048:level==='HIGH'?1024:512);
+ document.getElementById('qualityLabel').textContent=level;
+ document.querySelectorAll('#settings button').forEach(b=>b.classList.toggle('active',b.textContent===level));
+ buildTerrain(s);buildForest(s.trees);buildRocks(s.rocks);buildGrass(s.grass);
+ document.getElementById('resolutionLabel').textContent='PROCEDURAL '+s.tex+'PX • 8K-READY PIPELINE';
+};
+const clock=new THREE.Clock();let day=0;
 function animate(){
-
  requestAnimationFrame(animate);
-
- const delta=Math.min(clock.getDelta(),.05);
- const time=clock.elapsedTime;
-
- updateDayNight(delta);
-
- waterMat.uniforms.time.value=time;
-
- clouds.position.x+=delta*.7;
-
- let forward=moveY;
- let side=moveX;
-
- if(keys["w"]||keys["arrowup"])forward-=1;
- if(keys["s"]||keys["arrowdown"])forward+=1;
- if(keys["a"]||keys["arrowleft"])side-=1;
- if(keys["d"]||keys["arrowright"])side+=1;
-
- const direction=new THREE.Vector3(
-  -Math.sin(yaw)*forward-Math.cos(yaw)*side,
-  0,
-  -Math.cos(yaw)*forward+Math.sin(yaw)*side
- );
-
- if(direction.length()>1)direction.normalize();
-
- const speed=12;
-
- player.position.x+=direction.x*speed*delta;
- player.position.z+=direction.z*speed*delta;
-
- player.position.y=terrainHeight(
-  player.position.x,player.position.z
- );
-
- if(direction.length()>.05){
-
-  player.rotation.y=Math.atan2(
-   direction.x,direction.z
-  );
-
-  body.position.y=1.5+Math.sin(time*12)*.08;
-
-  legs[0].rotation.x=Math.sin(time*12)*.6;
-  legs[1].rotation.x=-Math.sin(time*12)*.6;
- }
-
- updateCamera();
-
- renderer.render(scene,camera);
+ const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ waterMat.uniforms.time.value=t;
+ clouds.position.x+=dt*.55;
+ day+=dt*.006;
+ sun.position.set(Math.cos(day)*210,90+Math.sin(day)*150,110);
+ const daylight=Math.max(.18,.55+Math.sin(day)*.45);
+ sun.intensity=daylight*3.1;hemi.intensity=.55+daylight;
+ let f=moveY,s=moveX;
+ if(keys.w||keys.arrowup)f-=1;if(keys.s||keys.arrowdown)f+=1;
+ if(keys.a||keys.arrowleft)s-=1;if(keys.d||keys.arrowright)s+=1;
+ const dir=new THREE.Vector3(-Math.sin(yaw)*f-Math.cos(yaw)*s,0,-Math.cos(yaw)*f+Math.sin(yaw)*s);
+ if(dir.length()>1)dir.normalize();
+ player.position.x+=dir.x*11*dt;player.position.z+=dir.z*11*dt;
+ player.position.y=heightAt(player.position.x,player.position.z);
+ if(dir.length()>.04){player.rotation.y=Math.atan2(dir.x,dir.z);legs[0].rotation.x=Math.sin(t*11)*.55;legs[1].rotation.x=-Math.sin(t*11)*.55;}
+ updateCamera();renderer.render(scene,camera);
 }
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
+addEventListener('resize',resize);
 
-// ===================================
-// RESIZE
-// ===================================
-
-window.addEventListener("resize",()=>{
-
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
-
- renderer.setSize(innerWidth,innerHeight);
-});
-
-// ===================================
-// START
-// ===================================
-
-updateCamera();
-
-animate();
-
-setTimeout(()=>{
- document.getElementById("loading").style.display="none";
-},1500);
-
+setQuality(innerWidth<800?'HIGH':'ULTRA');
+updateCamera();animate();
+setTimeout(()=>document.getElementById('loading').style.display='none',900);
 </script>
 </body>
 </html>
